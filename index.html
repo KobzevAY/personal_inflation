@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор личной инфляции</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./data.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="period">Октябрь 2026 к октябрю 2025</p>
+      <h1>Личная инфляция</h1>
+      <p>Выберите регион и отметьте товары и услуги, которые покупаете регулярно.</p>
+    </header>
+    <p id="loading" role="status">Загружаем данные…</p>
+    <noscript>Для расчёта инфляции включите JavaScript в браузере.</noscript>
+    <div id="calculator" hidden>
+      <section class="summary" aria-label="Регион и показатели">
+        <div class="region"><label for="region">Регион</label><select id="region"></select></div>
+        <div><span>Личная инфляция</span><output id="personal" aria-live="polite">—</output></div>
+        <div><span>Инфляция в регионе</span><strong id="official"></strong></div>
+      </section>
+      <div class="modes" role="tablist" aria-label="Детализация расчёта">
+        <button type="button" role="tab" id="tab-basic" aria-controls="basket-panel" aria-selected="true">Базовый</button>
+        <button type="button" role="tab" id="tab-medium" aria-controls="basket-panel" aria-selected="false" tabindex="-1">Средняя детализация</button>
+        <button type="button" role="tab" id="tab-detail" aria-controls="basket-panel" aria-selected="false" tabindex="-1">Подробный</button>
+      </div>
+      <section id="basket-panel" role="tabpanel" aria-labelledby="tab-basic">
+        <div class="toolbar">
+          <div><h2 id="basket-title">Ваша корзина</h2><p id="selection">Выберите позиции из таблицы.</p></div>
+          <button id="clear" type="button" disabled>Очистить выбор</button>
+        </div>
+        <div id="basic-list" class="basic-list" hidden></div>
+        <div id="detail-tools" class="detail-tools" hidden>
+          <label for="search">Поиск по товарам и услугам Росстата</label>
+          <input id="search" type="search" placeholder="Название или код" autocomplete="off">
+          <p id="matches" role="status"></p>
+        </div>
+        <table id="basket-table">
+          <thead><tr><th scope="col">Товар или услуга</th><th scope="col">ИПЦ, %</th><th scope="col">Вес, %</th></tr></thead>
+          <tbody id="basket"></tbody>
+        </table>
+      </section>
+      <footer>
+        <h2>Как считается результат</h2>
+        <p>Из ИПЦ каждой выбранной позиции вычитаем 100 и берём среднее с учётом весов. Веса выбранных позиций делим на их сумму.</p>
+        <p id="group-method">Состав каждой позиции раскрывается в таблице. Для групп ИПЦ рассчитан по строкам Росстата с доступными весами и индексами. При неполных данных расчёт использует только покрытую часть веса. «Бургер» представлен индексом продукции предприятий быстрого обслуживания. Эта строка исключена из «Общепита», чтобы её вес учитывался один раз.</p>
+        <p id="detail-method" hidden>Подробная корзина использует отдельные коды товаров и услуг Росстата. Позиции без ИПЦ или положительного веса в выбранном регионе недоступны для расчёта.</p>
+        <p>Источники Росстата: ИПЦ за октябрь 2026 года и структура потребительских расходов на 2026 год.</p>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>
