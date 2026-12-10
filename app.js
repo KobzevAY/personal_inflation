@@ -19,12 +19,13 @@ function setup({ products, detailProducts, sources, regions }) {
   const region = document.querySelector('#region');
   const regionSearch = document.querySelector('#region-search');
   const regionStatus = document.querySelector('#region-status');
-  const period = document.querySelector('#period');
   const custom = document.querySelector('#custom-weights');
-  const expenses = [...custom.querySelectorAll('input')];
+  const expenseList = document.querySelector('#expense-list');
   const basket = document.querySelector('#basket');
-  const personal = document.querySelector('#personal');
-  const official = document.querySelector('#official');
+  const comparisons = [
+    { key: 'monthly', name: 'За месяц', personal: document.querySelector('#personal-month'), official: document.querySelector('#official-month') },
+    { key: 'annual', name: 'За год', personal: document.querySelector('#personal'), official: document.querySelector('#official') },
+  ];
   const status = document.querySelector('#selection');
   const clear = document.querySelector('#clear');
   const groupedSelection = new Set();
@@ -40,8 +41,8 @@ function setup({ products, detailProducts, sources, regions }) {
   const searchable = detailProducts.map(product => normalize(`${product.name} ${product.code}`));
   const selection = () => mode === 'detail' ? detailSelection : groupedSelection;
   let regionId = regions.some(item => item.id === '73000000000') ? '73000000000' : regions[0].id;
-  const currentRegion = () => byId.get(regionId).periods[period.value];
-  const currentRows = () => mode === 'detail' ? currentRegion().detailRows : currentRegion().rows;
+  const currentRegion = () => byId.get(regionId);
+  const currentRows = key => currentRegion().periods[key][mode === 'detail' ? 'detailRows' : 'rows'];
   const byId = new Map(regions.map(item => [item.id, item]));
   const sortedRegions = [...regions].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
@@ -63,43 +64,69 @@ function setup({ products, detailProducts, sources, regions }) {
   }
   filterRegions();
 
+  let expenseGroup;
+  const expenses = products.map((product, id) => {
+    if (id === 0 || product.group !== products[id - 1].group) {
+      expenseGroup = document.createElement('fieldset');
+      expenseGroup.className = 'expenses';
+      const heading = document.createElement('legend');
+      heading.textContent = product.group;
+      expenseGroup.append(heading);
+      expenseList.append(expenseGroup);
+    }
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.step = 'any';
+    input.inputMode = 'decimal';
+    input.placeholder = '₽';
+    label.append(product.name, input);
+    expenseGroup.append(label);
+    return input;
+  });
+
+  function calculateComparisons(entries, makeRow) {
+    return comparisons.map(({ key, name, personal }) => {
+      const rows = currentRows(key);
+      const included = entries.map(entry => makeRow(rows, entry))
+        .filter(([index, , weight]) => index !== null && weight > 0);
+      personal.value = showPercent(inflation(included));
+      return `${name}: ${included.length} из ${entries.length} позиций.`;
+    }).join(' ');
+  }
+
   function updateResult() {
     if (mode === 'custom') {
       const invalid = expenses.some(input => !input.validity.valid);
-      const values = expenses.map(input => input.valueAsNumber || 0);
-      const rows = currentRegion().groupIndices.map((index, id) => [index, null, values[id]]);
-      const missing = rows.some(([index, , weight]) => weight > 0 && index === null);
-      const result = invalid || missing ? null : inflation(rows);
-      personal.value = showPercent(result);
+      const entries = invalid ? [] : expenses.map((input, id) => [id, input.valueAsNumber])
+        .filter(([, value]) => value > 0);
+      const coverage = calculateComparisons(entries, (rows, [id, value]) => [rows[id][0], null, value]);
       status.textContent = invalid ? 'Введите неотрицательные суммы расходов.'
-        : missing ? 'Для одной из групп с расходами нет регионального ИПЦ.'
-        : result === null ? 'Введите расходы хотя бы по одной группе.'
-        : `Учтены расходы на ${decimal.format(values.reduce((sum, value) => sum + value, 0))} ₽.`;
+        : entries.length ? coverage : 'Введите расходы хотя бы по одной позиции.';
       clear.disabled = expenses.every(input => !input.value && input.validity.valid);
       return;
     }
-    const rows = currentRows();
     const selected = selection();
-    const included = [...selected].map(id => rows[id]).filter(row => row[2] > 0);
-    personal.value = showPercent(inflation(included));
+    const coverage = calculateComparisons([...selected], (rows, id) => rows[id]);
     clear.disabled = !selected.size;
     status.textContent = selected.size
-      ? `В расчёте ${included.length} из ${selected.size} выбранных позиций.`
+      ? coverage
       : 'Отметьте товары и услуги, которые покупаете.';
   }
 
-  function makeLabel(product, id, row) {
+  function makeLabel(product, id, available) {
     const selected = selection();
     const label = document.createElement('label');
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = selected.has(id);
-    checkbox.disabled = !(row[2] > 0) && !checkbox.checked;
-    if (!(row[2] > 0)) label.title = 'Нет данных для расчёта';
+    checkbox.disabled = !available && !checkbox.checked;
+    if (!available) label.title = 'Нет данных для расчёта';
     checkbox.addEventListener('change', () => {
       if (checkbox.checked) selected.add(id);
       else selected.delete(id);
-      checkbox.disabled = !(row[2] > 0) && !checkbox.checked;
+      checkbox.disabled = !available && !checkbox.checked;
       updateResult();
     });
     label.append(checkbox, product.name);
@@ -108,14 +135,16 @@ function setup({ products, detailProducts, sources, regions }) {
 
   function renderRegion() {
     const current = currentRegion();
-    official.textContent = showPercent(current.official === null ? null : current.official - 100);
-    document.querySelector('#period-label').textContent = period.value === 'monthly'
-      ? 'Октябрь 2026 к сентябрю 2026' : 'Октябрь 2026 к октябрю 2025';
+    for (const { key, official } of comparisons) {
+      const index = current.periods[key].official;
+      official.textContent = showPercent(index === null ? null : index - 100);
+    }
     if (mode === 'custom') {
       updateResult();
       return;
     }
-    const rows = currentRows();
+    const monthly = currentRows('monthly');
+    const annual = currentRows('annual');
     const basic = mode === 'basic';
     const detailed = mode === 'detail';
     const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
@@ -127,6 +156,9 @@ function setup({ products, detailProducts, sources, regions }) {
     (detailed ? detailProducts : products).forEach((product, id) => {
       if (detailed && !terms.every(term => searchable[id].includes(term))) return;
       count += 1;
+      const [monthIndex, weight, monthCovered] = monthly[id];
+      const [yearIndex, , yearCovered] = annual[id];
+      const available = monthCovered > 0 || yearCovered > 0;
       if (basic) {
         if (group !== product.group) {
           group = product.group;
@@ -138,20 +170,19 @@ function setup({ products, detailProducts, sources, regions }) {
           section.append(title, groupList);
           basicList.append(section);
         }
-        groupList.append(makeLabel(product, id, rows[id]));
+        groupList.append(makeLabel(product, id, available));
         return;
       }
       if (!detailed && group !== product.group) {
         group = product.group;
         const heading = basket.insertRow().insertCell();
-        heading.colSpan = 3;
+        heading.colSpan = 4;
         heading.className = 'group';
         heading.textContent = group;
       }
-      const [index, weight, covered] = rows[id];
       const row = basket.insertRow();
       const cell = row.insertCell();
-      cell.append(makeLabel(product, id, rows[id]));
+      cell.append(makeLabel(product, id, available));
       if (!detailed) {
         const details = document.createElement('details');
         const summary = document.createElement('summary');
@@ -161,14 +192,15 @@ function setup({ products, detailProducts, sources, regions }) {
         details.append(summary, components);
         cell.append(details);
       }
-      if (!covered || covered < weight) {
+      if (!available || (monthCovered ?? 0) < weight || (yearCovered ?? 0) < weight) {
         const note = document.createElement('small');
-        note.textContent = !covered
+        note.textContent = !available
           ? 'Нет данных для расчёта'
-          : `Учтено ${decimal.format(covered)} из ${decimal.format(weight)}% веса`;
+          : `Учтённый вес: за месяц ${decimal.format(monthCovered ?? 0)}%, за год ${decimal.format(yearCovered ?? 0)}%`;
         cell.append(note);
       }
-      row.insertCell().textContent = index === null ? '—' : decimal.format(index);
+      row.insertCell().textContent = monthIndex === null ? '—' : decimal.format(monthIndex);
+      row.insertCell().textContent = yearIndex === null ? '—' : decimal.format(yearIndex);
       row.insertCell().textContent = weight === null ? '—' : decimal.format(weight);
     });
     if (detailed) matches.textContent = count ? `Показано ${count} из ${detailProducts.length}` : 'По вашему запросу ничего не найдено.';
@@ -229,7 +261,6 @@ function setup({ products, detailProducts, sources, regions }) {
     filterRegions();
     renderRegion();
   });
-  period.addEventListener('change', renderRegion);
   clear.addEventListener('click', () => {
     if (mode === 'custom') {
       for (const input of expenses) input.value = '';
