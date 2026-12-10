@@ -16,6 +16,13 @@ h2 { font-size: 1.35rem; }
 .summary label, .summary span { display: block; font-size: .9rem; }
 .summary output, .summary strong { display: block; font-size: clamp(1.5rem, 4vw, 2.7rem); line-height: 1.25; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .region { min-width: 0; }
+#region-search, .expenses input { width: 100%; font: inherit; color: #202a37; background: white; border: 1px solid #8794a9; border-radius: .35rem; padding: .5rem .7rem; }
+#region-search { margin: .3rem 0 .6rem; }
+#region-status:not(:empty) { margin-top: .35rem; }
+label[for="period"] { margin-top: .65rem; }
+.expenses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .85rem; margin-bottom: .9rem; }
+.expenses input { display: block; margin-top: .3rem; }
+#custom-weights p { max-width: 72ch; color: #505d70; }
 select, button { font: inherit; border: 1px solid var(--line); border-radius: .35rem; background: white; color: inherit; padding: .55rem .7rem; }
 select { color: #202a37; width: 100%; margin-top: .3rem; }
 button { cursor: pointer; }

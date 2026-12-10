@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Калькулятор личной инфляции</title>
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./data.js"></script>
-  <script defer src="./app.js"></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script defer src="./data.js?v=2"></script>
+  <script defer src="./app.js?v=2"></script>
 </head>
 <body>
   <main>
     <header>
-      <p class="period">Октябрь 2026 к октябрю 2025</p>
+      <p class="period" id="period-label">Октябрь 2026 к октябрю 2025</p>
       <h1>Личная инфляция</h1>
       <p>Выберите регион и отметьте товары и услуги, которые покупаете регулярно.</p>
     </header>
@@ -19,7 +19,17 @@
     <noscript>Для расчёта инфляции включите JavaScript в браузере.</noscript>
     <div id="calculator" hidden>
       <section class="summary" aria-label="Регион и показатели">
-        <div class="region"><label for="region">Регион</label><select id="region"></select></div>
+        <div class="region">
+          <label for="region-search">Поиск региона</label>
+          <input id="region-search" type="search" placeholder="Например, Ульяновская" autocomplete="off">
+          <label for="region">Регион</label><select id="region"></select>
+          <span id="region-status" role="status"></span>
+          <label for="period">Период сравнения</label>
+          <select id="period">
+            <option value="annual">К тому же месяцу год назад</option>
+            <option value="monthly">К предыдущему месяцу</option>
+          </select>
+        </div>
         <div><span>Личная инфляция</span><output id="personal" aria-live="polite">—</output></div>
         <div><span>Инфляция в регионе</span><strong id="official"></strong></div>
       </section>
@@ -27,6 +37,7 @@
         <button type="button" role="tab" id="tab-basic" aria-controls="basket-panel" aria-selected="true">Базовый</button>
         <button type="button" role="tab" id="tab-medium" aria-controls="basket-panel" aria-selected="false" tabindex="-1">Средняя детализация</button>
         <button type="button" role="tab" id="tab-detail" aria-controls="basket-panel" aria-selected="false" tabindex="-1">Подробный</button>
+        <button type="button" role="tab" id="tab-custom" aria-controls="basket-panel" aria-selected="false" tabindex="-1">Свои веса</button>
       </div>
       <section id="basket-panel" role="tabpanel" aria-labelledby="tab-basic">
         <div class="toolbar">
@@ -34,6 +45,14 @@
           <button id="clear" type="button" disabled>Очистить выбор</button>
         </div>
         <div id="basic-list" class="basic-list" hidden></div>
+        <div id="custom-weights" hidden>
+          <div class="expenses">
+            <label>Продовольственные товары<input type="number" min="0" step="any" inputmode="decimal" placeholder="₽"></label>
+            <label>Непродовольственные товары<input type="number" min="0" step="any" inputmode="decimal" placeholder="₽"></label>
+            <label>Услуги<input type="number" min="0" step="any" inputmode="decimal" placeholder="₽"></label>
+          </div>
+          <p>Укажите расходы за один и тот же период. Доля каждой группы в ваших общих расходах определяет её вклад в результат. Изменение цен по группам взято из региональных ИПЦ Росстата.</p>
+        </div>
         <div id="detail-tools" class="detail-tools" hidden>
           <label for="search">Поиск по товарам и услугам Росстата</label>
           <input id="search" type="search" placeholder="Название или код" autocomplete="off">
@@ -46,7 +65,8 @@
       </section>
       <footer>
         <h2>Как считается результат</h2>
-        <p>Из ИПЦ каждой выбранной позиции вычитаем 100 и берём среднее с учётом весов. Веса выбранных позиций делим на их сумму.</p>
+        <p id="basket-method">Из ИПЦ каждой выбранной позиции вычитаем 100 и берём среднее с учётом весов. Веса выбранных позиций делим на их сумму.</p>
+        <p id="custom-method" hidden>Из ИПЦ каждой группы вычитаем 100, умножаем результат на ваши расходы по группе и делим сумму вкладов на общие расходы.</p>
         <p id="group-method">Состав каждой позиции раскрывается в таблице. Для групп ИПЦ рассчитан по строкам Росстата с доступными весами и индексами. При неполных данных расчёт использует только покрытую часть веса. «Бургер» представлен индексом продукции предприятий быстрого обслуживания. Эта строка исключена из «Общепита», чтобы её вес учитывался один раз.</p>
         <p id="detail-method" hidden>Подробная корзина использует отдельные коды товаров и услуг Росстата. Позиции без ИПЦ или положительного веса в выбранном регионе недоступны для расчёта.</p>
         <p>Источники Росстата: ИПЦ за октябрь 2026 года и структура потребительских расходов на 2026 год.</p>
