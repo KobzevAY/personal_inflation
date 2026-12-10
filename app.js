@@ -23,8 +23,8 @@ function setup({ products, detailProducts, sources, regions }) {
   const expenseList = document.querySelector('#expense-list');
   const basket = document.querySelector('#basket');
   const comparisons = [
-    { key: 'monthly', name: 'За месяц', personal: document.querySelector('#personal-month'), official: document.querySelector('#official-month') },
-    { key: 'annual', name: 'За год', personal: document.querySelector('#personal'), official: document.querySelector('#official') },
+    { key: 'monthly', personal: document.querySelector('#personal-month'), official: document.querySelector('#official-month') },
+    { key: 'annual', personal: document.querySelector('#personal'), official: document.querySelector('#official') },
   ];
   const status = document.querySelector('#selection');
   const clear = document.querySelector('#clear');
@@ -87,32 +87,34 @@ function setup({ products, detailProducts, sources, regions }) {
   });
 
   function calculateComparisons(entries, makeRow) {
-    return comparisons.map(({ key, name, personal }) => {
+    for (const { key, personal } of comparisons) {
       const rows = currentRows(key);
       const included = entries.map(entry => makeRow(rows, entry))
         .filter(([index, , weight]) => index !== null && weight > 0);
       personal.value = showPercent(inflation(included));
-      return `${name}: ${included.length} из ${entries.length} позиций.`;
-    }).join(' ');
+    }
+  }
+
+  function selectionCount(count) {
+    const total = mode === 'detail' ? detailProducts.length : products.length;
+    return `Выбрано ${count} из ${total} позиций.`;
   }
 
   function updateResult() {
     if (mode === 'custom') {
       const invalid = expenses.some(input => !input.validity.valid);
-      const entries = invalid ? [] : expenses.map((input, id) => [id, input.valueAsNumber])
+      const entries = expenses.map((input, id) => [id, input.valueAsNumber])
         .filter(([, value]) => value > 0);
-      const coverage = calculateComparisons(entries, (rows, [id, value]) => [rows[id][0], null, value]);
-      status.textContent = invalid ? 'Введите неотрицательные суммы расходов.'
-        : entries.length ? coverage : 'Введите расходы хотя бы по одной позиции.';
+      calculateComparisons(invalid ? [] : entries, (rows, [id, value]) => [rows[id][0], null, value]);
+      status.textContent = selectionCount(entries.length)
+        + (invalid ? ' Введите неотрицательные суммы расходов.' : '');
       clear.disabled = expenses.every(input => !input.value && input.validity.valid);
       return;
     }
     const selected = selection();
-    const coverage = calculateComparisons([...selected], (rows, id) => rows[id]);
+    calculateComparisons([...selected], (rows, id) => rows[id]);
     clear.disabled = !selected.size;
-    status.textContent = selected.size
-      ? coverage
-      : 'Отметьте товары и услуги, которые покупаете.';
+    status.textContent = selectionCount(selected.size);
   }
 
   function makeLabel(product, id, available) {

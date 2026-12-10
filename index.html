@@ -6,7 +6,7 @@
   <title>Калькулятор личной инфляции</title>
   <link rel="stylesheet" href="./style.css?v=3">
   <script defer src="./data.js?v=2"></script>
-  <script defer src="./app.js?v=3"></script>
+  <script defer src="./app.js?v=4"></script>
 </head>
 <body>
   <main>
@@ -48,7 +48,7 @@
       </div>
       <section id="basket-panel" role="tabpanel" aria-labelledby="tab-basic">
         <div class="toolbar">
-          <div><h2 id="basket-title">Ваша корзина</h2><p id="selection">Выберите позиции из таблицы.</p></div>
+          <div><h2 id="basket-title">Ваша корзина</h2><p id="selection" role="status"></p></div>
           <button id="clear" type="button" disabled>Очистить выбор</button>
         </div>
         <div id="basic-list" class="basic-list" hidden></div>
