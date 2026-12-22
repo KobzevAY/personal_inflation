@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Калькулятор личной инфляции</title>
   <link rel="stylesheet" href="./style.css?v=3">
-  <script defer src="./data.js?v=2"></script>
+  <script defer src="./data.js?v=2026-11"></script>
   <script defer src="./app.js?v=4"></script>
 </head>
 <body>
   <main>
     <header>
-      <p class="period">Октябрь 2026 года</p>
+      <p class="period">Ноябрь 2026 года</p>
       <h1>Личная инфляция</h1>
       <p>Выберите регион и отметьте товары и услуги, которые покупаете регулярно.</p>
     </header>
@@ -27,14 +27,14 @@
         </div>
         <div class="comparison">
           <h2>За месяц</h2>
-          <span class="comparison-date">К сентябрю 2026</span>
+          <span class="comparison-date">К октябрю 2026</span>
           <span id="personal-month-label">Личная инфляция</span>
           <output id="personal-month" aria-labelledby="personal-month-label" aria-live="polite">—</output>
           <span>Инфляция в регионе <strong id="official-month"></strong></span>
         </div>
         <div class="comparison">
           <h2>За год</h2>
-          <span class="comparison-date">К октябрю 2025</span>
+          <span class="comparison-date">К ноябрю 2025</span>
           <span id="personal-year-label">Личная инфляция</span>
           <output id="personal" aria-labelledby="personal-year-label" aria-live="polite">—</output>
           <span>Инфляция в регионе <strong id="official"></strong></span>
@@ -72,8 +72,8 @@
         <p id="custom-method" hidden>Для каждого периода усредняем изменения цен выбранных позиций с учётом ваших расходов. Если для позиции нет ИПЦ, её расходы пропускаются в расчёте за этот период.</p>
         <p id="group-method">Состав каждой позиции раскрывается в таблице. Для групп ИПЦ рассчитан по строкам Росстата с доступными весами и индексами. При неполных данных расчёт использует только покрытую часть веса. «Бургер» представлен индексом продукции предприятий быстрого обслуживания. Эта строка исключена из «Общепита», чтобы её вес учитывался один раз.</p>
         <p id="detail-method" hidden>Подробная корзина использует отдельные коды товаров и услуг Росстата. Позиции без ИПЦ или положительного веса в выбранном регионе недоступны для расчёта.</p>
-        <p>Источники Росстата: ИПЦ за октябрь 2026 года и структура потребительских расходов на 2026 год.</p>
-        <p>Последнее обновление сайта <time datetime="2026-12-14">14 декабря 2026 года</time>.</p>
+        <p>Источники Росстата: ИПЦ за ноябрь 2026 года и структура потребительских расходов на 2026 год.</p>
+        <p>Последнее обновление сайта <time datetime="2026-12-22">22 декабря 2026 года</time>.</p>
       </footer>
     </div>
   </main>
